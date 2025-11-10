@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ReadMan: Bilgi Labirenti</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            color: #fff;
+        }
+
+        #gameContainer {
+            position: relative;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        #topBar {
+            background: linear-gradient(135deg, #2d4263 0%, #1f2f47 100%);
+            padding: 15px 20px;
+            border-radius: 10px 10px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        #topBar > div {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1a2e 100%);
+            width: 100%;
+            height: auto;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        #startScreen, #gameOverScreen, #questionScreen, #pauseScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 100;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 48px;
+            text-align: center;
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        h2 {
+            font-size: 32px;
+            text-align: center;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            text-align: center;
+            color: #aaa;
+            max-width: 400px;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00C853, #00E676);
+            color: white;
+            box-shadow: 0 5px 20px rgba(0, 200, 83, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #448AFF, #2979FF);
+            color: white;
+            box-shadow: 0 5px 20px rgba(68, 138, 255, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #FF5252, #FF1744);
+            color: white;
+            box-shadow: 0 5px 20px rgba(255, 82, 82, 0.4);
+        }
+
+        #mobileControls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            z-index: 50;
+        }
+
+        .control-pad {
+            position: relative;
+            width: 150px;
+            height: 150px;
+        }
+
+        .control-btn {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+            font-size: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-btn:active {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .control-btn.up { top: 0; left: 50px; }
+        .control-btn.down { bottom: 0; left: 50px; }
+        .control-btn.left { top: 50px; left: 0; }
+        .control-btn.right { top: 50px; right: 0; }
+
+        #questionBox {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #questionText {
+            font-size: 22px;
+            margin-bottom: 20px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        #questionTimer {
+            font-size: 48px;
+            text-align: center;
+            color: #FFD700;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .answer-btn {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+        }
+
+        .answer-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(5px);
+        }
+
+        .answer-btn.correct {
+            background: rgba(0, 255, 0, 0.5);
+            border-color: #0f0;
+        }
+
+        .answer-btn.wrong {
+            background: rgba(255, 0, 0, 0.5);
+            border-color: #f00;
+        }
+
+        #instructions {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            margin: 20px;
+            text-align: left;
+            line-height: 1.8;
+        }
+
+        #instructions h3 {
+            margin-top: 15px;
+            color: #FFD700;
+        }
+
+        #instructions ul {
+            margin-left: 20px;
+        }
+
+        .score-display {
+            font-size: 24px;
+            color: #FFD700;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 32px; }
+            h2 { font-size: 24px; }
+            button { font-size: 16px; padding: 12px 30px; }
+            #topBar { font-size: 14px; padding: 10px 15px; }
+            #mobileControls { display: block; }
+        }
+
+        .level-complete {
+            animation: levelPulse 0.5s ease-in-out;
+        }
+
+        @keyframes levelPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #FFD700;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleFade 1s forwards;
+        }
+
+        @keyframes particleFade {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--tx), var(--ty)) scale(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="topBar">
+            <div>
+                <span>🏆</span>
+                <span id="score">0</span>
+            </div>
+            <div>
+                <span id="level">SEVİYE 1</span>
+            </div>
+            <div>
+                <span id="lives">❤️❤️❤️</span>
+            </div>
+        </div>
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+        <!-- Başlangıç Ekranı -->
+        <div id="startScreen">
+            <h1>📚 ReadMan<br>Bilgi Labirenti</h1>
+            <p class="subtitle">Bilgi topla, dijital dünyadan kaç, sorularla kazan!</p>
+            <button class="btn-primary" onclick="game.startGame()">BAŞLA</button>
+            <button class="btn-secondary" onclick="game.toggleInstructions()">NASIL OYNANIR?</button>
+            <div id="highScore" style="margin-top: 20px; font-size: 18px;">
+                En Yüksek Skor: <span id="highScoreValue">0</span>
+            </div>
+        </div>
+
+        <!-- Oyun Bitti Ekranı -->
+        <div id="gameOverScreen" class="hidden">
+            <h2>🎮 OYUN BİTTİ</h2>
+            <div class="score-display">
+                <div>Final Skorun: <span id="finalScore">0</span></div>
+                <div>Ulaştığın Seviye: <span id="finalLevel">1</span></div>
+            </div>
+            <button class="btn-primary" onclick="game.restartGame()">YENİDEN OYNA</button>
+            <button class="btn-secondary" onclick="game.backToMenu()">ANA MENÜ</button>
+        </div>
+
+        <!-- Soru Ekranı -->
+        <div id="questionScreen" class="hidden">
+            <div id="questionBox">
+                <div id="questionTimer">10</div>
+                <div id="questionText"></div>
+                <div id="answersContainer"></div>
+            </div>
+        </div>
+
+        <!-- Pause Ekranı -->
+        <div id="pauseScreen" class="hidden">
+            <h2>⏸️ DURAKLAT</h2>
+            <button class="btn-primary" onclick="game.togglePause()">DEVAM ET</button>
+            <button class="btn-secondary" onclick="game.restartGame()">YENİDEN BAŞLA</button>
+            <button class="btn-danger" onclick="game.backToMenu()">ANA MENÜ</button>
+        </div>
+
+        <!-- Talimatlar -->
+        <div id="instructions" class="hidden">
+            <h2 style="text-align: center; color: #FFD700;">📖 Nasıl Oynanır?</h2>
+            <h3>🎯 Amaç</h3>
+            <p>Labirentteki tüm kelimeleri topla ve düşmanlardan kaç!</p>
+            <h3>🕹️ Kontroller</h3>
+            <ul>
+                <li><strong>Masaüstü:</strong> Ok tuşları veya WASD</li>
+                <li><strong>Mobil:</strong> Ekrandaki yön tuşları</li>
+                <li><strong>Pause:</strong> P tuşu</li>
+            </ul>
+            <h3>👾 Düşmanlar</h3>
+            <ul>
+                <li>📱 <strong>Kırmızı (Telefon):</strong> Seni takip eder</li>
+                <li>💊 <strong>Pembe (Tablet):</strong> Pusu kurar</li>
+                <li>🎮 <strong>Mavi (Konsol):</strong> Rastgele hareket eder</li>
+                <li>📺 <strong>Turuncu (TV):</strong> Yakında kaçar</li>
+            </ul>
+            <h3>📚 Power-Ups</h3>
+            <ul>
+                <li><strong>Kitap (Köşelerde):</strong> Düşmanları ye!</li>
+                <li>🎧 <strong>Kulaklık:</strong> Düşmanları dondur (5sn)</li>
+                <li>☕ <strong>Kahve:</strong> Hızlan (10sn)</li>
+                <li>📡 <strong>Wi-Fi Kesici:</strong> Düşmanları şaşırt (8sn)</li>
+            </ul>
+            <h3>❓ Bilgi Soruları</h3>
+            <p>Yakalanırsan bir soru çıkar. Doğru cevaplarsan devam edersin! Yanlış cevaplarsan 1 can kaybedersin. 3 can hakkın var.</p>
+            <button class="btn-primary" onclick="game.toggleInstructions()" style="margin-top: 20px; width: 100%;">ANLADIM!</button>
+        </div>
+    </div>
+
+    <!-- Mobil Kontroller -->
+    <div id="mobileControls">
+        <div class="control-pad">
+            <div class="control-btn up" ontouchstart="game.handleMobileControl('up')" ontouchend="game.handleMobileControlEnd()">▲</div>
+            <div class="control-btn down" ontouchstart="game.handleMobileControl('down')" ontouchend="game.handleMobileControlEnd()">▼</div>
+            <div class="control-btn left" ontouchstart="game.handleMobileControl('left')" ontouchend="game.handleMobileControlEnd()">◀</div>
+            <div class="control-btn right" ontouchstart="game.handleMobileControl('right')" ontouchend="game.handleMobileControlEnd()">▶</div>
+        </div>
+    </div>
+
+    <script>
+        // Soru havuzu
+        const QUESTIONS = [
+            { q: "2 x 8 = ?", answers: ["16", "14", "18", "12"], correct: 0 },
+            { q: "Türkiye'nin başkenti neresidir?", answers: ["Ankara", "İstanbul", "İzmir", "Bursa"], correct: 0 },
+            { q: "Kitap okumak neyi geliştirir?", answers: ["Hayal gücü", "Kas gücü", "Boy", "Saç"], correct: 0 },
+            { q: "5 + 7 = ?", answers: ["12", "13", "11", "14"], correct: 0 },
+            { q: "Bir haftada kaç gün vardır?", answers: ["7", "5", "6", "8"], correct: 0 },
+            { q: "Dünyanın en büyük okyanusu hangisidir?", answers: ["Pasifik", "Atlas", "Hint", "Arktik"], correct: 0 },
+            { q: "3 x 9 = ?", answers: ["27", "24", "30", "21"], correct: 0 },
+            { q: "Güneş sisteminde kaç gezegen var?", answers: ["8", "9", "7", "10"], correct: 0 },
+            { q: "100 - 45 = ?", answers: ["55", "65", "45", "50"], correct: 0 },
+            { q: "Bir yılda kaç ay vardır?", answers: ["12", "10", "11", "13"], correct: 0 },
+            { q: "En büyük kara hayvanı hangisidir?", answers: ["Fil", "Aslan", "Zürafa", "Gergedan"], correct: 0 },
+            { q: "15 + 8 = ?", answers: ["23", "22", "24", "21"], correct: 0 },
+            { q: "Dünyanın en yüksek dağı hangisidir?", answers: ["Everest", "K2", "Kilimanc.", "Ağrı"], correct: 0 },
+            { q: "4 x 6 = ?", answers: ["24", "20", "28", "26"], correct: 0 },
+            { q: "Işık hızı en hızlı ne ile yayılır?", answers: ["Boşluk", "Su", "Hava", "Cam"], correct: 0 },
+            { q: "50 / 5 = ?", answers: ["10", "12", "8", "15"], correct: 0 },
+            { q: "Buz hangi sıcaklıkta erir?", answers: ["0°C", "10°C", "5°C", "-5°C"], correct: 0 },
+            { q: "6 x 7 = ?", answers: ["42", "48", "36", "45"], correct: 0 },
+            { q: "İnsan vücudunda kaç kemik vardır?", answers: ["206", "200", "210", "196"], correct: 0 },
+            { q: "20 x 3 = ?", answers: ["60", "70", "50", "55"], correct: 0 },
+            { q: "Dünyanın en uzun nehri hangisidir?", answers: ["Nil", "Amazon", "Yangtze", "Mississippi"], correct: 0 },
+            { q: "144 / 12 = ?", answers: ["12", "14", "10", "16"], correct: 0 },
+            { q: "Hangi planet kırmızı gezegen olarak bilinir?", answers: ["Mars", "Venüs", "Jüpiter", "Satürn"], correct: 0 },
+            { q: "9 x 9 = ?", answers: ["81", "72", "90", "63"], correct: 0 },
+            { q: "Kaç dakika bir saattir?", answers: ["60", "50", "70", "100"], correct: 0 },
+            { q: "35 + 28 = ?", answers: ["63", "65", "60", "58"], correct: 0 },
+            { q: "Dünya kaç günde güneşin etrafında döner?", answers: ["365", "366", "364", "360"], correct: 0 },
+            { q: "8 x 12 = ?", answers: ["96", "84", "104", "88"], correct: 0 },
+            { q: "Hangi vitamin güneş ışığından alınır?", answers: ["D", "C", "A", "B12"], correct: 0 },
+            { q: "72 - 18 = ?", answers: ["54", "52", "56", "50"], correct: 0 },
+            { q: "Hangi organ kanı pompalar?", answers: ["Kalp", "Akciğer", "Karaciğer", "Böbrek"], correct: 0 },
+            { q: "11 x 11 = ?", answers: ["121", "111", "131", "141"], correct: 0 }
+        ];
+
+        // Labirent tasarımı (daha basit ve farklı bir tasarım)
+        const MAZE = [
+            "############################",
+            "#..........................#",
+            "#.####..#########..####..#.#",
+            "#.####..#########..####..#.#",
+            "#*.......................*#",
+            "#.##.####..#####..####.##.#",
+            "#....####..#####..####....#",
+            "####.####..#####..####.####",
+            "####....##.......##....####",
+            "####.##.##.#####.##.##.####",
+            "#....##.##.#####.##.##....#",
+            "#.######.....#.....######.#",
+            "#.######.##.###.##.######.#",
+            "#........##.....##........#",
+            "##.####..##.###.##..####.##",
+            "##.####.....###.....####.##",
+            "#........##.....##........#",
+            "#.######.##.###.##.######.#",
+            "#.######.....#.....######.#",
+            "#....##.##.#####.##.##....#",
+            "####.##.##.#####.##.##.####",
+            "####....##.......##....####",
+            "####.####..#####..####.####",
+            "#....####..#####..####....#",
+            "#.##.####..#####..####.##.#",
+            "#*.......................*#",
+            "#.####..#########..####..#.#",
+            "#.####..#########..####..#.#",
+            "#..........................#",
+            "############################"
+        ];
+
+        const TILE_SIZE = 20;
+        const GHOST_HOME = { x: 13, y: 13 };
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.width = MAZE[0].length * TILE_SIZE;
+                this.height = MAZE.length * TILE_SIZE;
+                this.canvas.width = this.width;
+                this.canvas.height = this.height;
+                
+                this.state = 'menu'; // menu, playing, paused, question, gameover
+                this.score = 0;
+                this.level = 1;
+                this.lives = 3;
+                this.highScore = parseInt(localStorage.getItem('readmanHighScore')) || 0;
+                
+                this.player = null;
+                this.ghosts = [];
+                this.dots = [];
+                this.powerPellets = [];
+                this.bonusItems = [];
+                
+                this.powerMode = false;
+                this.powerModeTimer = 0;
+                this.speedBoost = false;
+                this.speedBoostTimer = 0;
+                this.frozenGhosts = false;
+                this.frozenTimer = 0;
+                this.confusedGhosts = false;
+                this.confusedTimer = 0;
+                
+                this.invincible = false;
+                this.invincibleTimer = 0;
+                
+                this.ghostEatenCount = 0;
+                this.dotsEaten = 0;
+                this.totalDots = 0;
+                
+                this.currentQuestion = null;
+                this.questionTimer = 10;
+                this.questionInterval = null;
+                
+                this.keys = {};
+                this.mobileDirection = null;
+                
+                this.animationFrame = 0;
+                
+                this.initEventListeners();
+                this.updateHighScoreDisplay();
+            }
+            
+            initEventListeners() {
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key] = true;
+                    
+                    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+                        if (this.state === 'playing') {
+                            this.togglePause();
+                        }
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key] = false;
+                });
+                
+                // Prevent space bar scrolling
+                window.addEventListener('keydown', (e) => {
+                    if (e.key === ' ' && e.target === document.body) {
+                        e.preventDefault();
+                    }
+                });
+            }
+            
+            startGame() {
+                this.state = 'playing';
+                this.score = 0;
+                this.level = 1;
+                this.lives = 3;
+                this.initLevel();
+                document.getElementById('startScreen').classList.add('hidden');
+                document.getElementById('instructions').classList.add('hidden');
+                this.gameLoop();
+            }
+            
+            initLevel() {
+                // Initialize player
+                this.player = new Player(13, 28);
+                
+                // Initialize ghosts - farklı başlangıç pozisyonları
+                this.ghosts = [
+                    new Ghost(13, 13, 'red', 'chase'),    // Telefon - Agresif
+                    new Ghost(10, 13, 'pink', 'ambush'),  // Tablet - Pusu
+                    new Ghost(16, 13, 'cyan', 'random'),  // Konsol - Rastgele
+                    new Ghost(13, 10, 'orange', 'patrol') // TV - Devriye
+                ];
+                
+                // Initialize dots
+                this.dots = [];
+                this.powerPellets = [];
+                this.bonusItems = [];
+                
+                for (let y = 0; y < MAZE.length; y++) {
+                    for (let x = 0; x < MAZE[0].length; x++) {
+                        if (MAZE[y][x] === '.') {
+                            this.dots.push({ x, y });
+                        } else if (MAZE[y][x] === '*') {
+                            this.powerPellets.push({ x, y });
+                        }
+                    }
+                }
+                
+                this.totalDots = this.dots.length;
+                this.dotsEaten = 0;
+                
+                // Reset timers
+                this.powerMode = false;
+                this.powerModeTimer = 0;
+                this.speedBoost = false;
+                this.speedBoostTimer = 0;
+                this.frozenGhosts = false;
+                this.frozenTimer = 0;
+                this.confusedGhosts = false;
+                this.confusedTimer = 0;
+                this.invincible = false;
+                this.invincibleTimer = 0;
+                
+                this.ghostEatenCount = 0;
+                
+                // Spawn bonus item after 10 seconds
+                setTimeout(() => this.spawnBonusItem(), 10000);
+                
+                this.updateUI();
+            }
+            
+            spawnBonusItem() {
+                if (this.state !== 'playing') return;
+                
+                const types = ['headphone', 'coffee', 'wifi'];
+                const type = types[Math.floor(Math.random() * types.length)];
+                
+                // Find empty spot
+                let x, y;
+                do {
+                    x = Math.floor(Math.random() * MAZE[0].length);
+                    y = Math.floor(Math.random() * MAZE.length);
+                } while (MAZE[y][x] !== '.' && MAZE[y][x] !== '*');
+                
+                this.bonusItems.push({ x, y, type, timer: 10 });
+                
+                // Next bonus in 15-25 seconds
+                setTimeout(() => this.spawnBonusItem(), 15000 + Math.random() * 10000);
+            }
+            
+            gameLoop() {
+                if (this.state !== 'playing') return;
+                
+                this.update();
+                this.render();
+                this.animationFrame++;
+                
+                requestAnimationFrame(() => this.gameLoop());
+            }
+            
+            update() {
+                // Update player
+                this.player.update(this.keys, this.mobileDirection);
+                
+                // Check dot collection
+                for (let i = this.dots.length - 1; i >= 0; i--) {
+                    const dot = this.dots[i];
+                    if (Math.floor(this.player.x) === dot.x && Math.floor(this.player.y) === dot.y) {
+                        this.dots.splice(i, 1);
+                        this.score += 10;
+                        this.dotsEaten++;
+                        this.createParticles(dot.x * TILE_SIZE + TILE_SIZE/2, dot.y * TILE_SIZE + TILE_SIZE/2);
+                        
+                        if (this.dotsEaten >= this.totalDots) {
+                            this.levelComplete();
+                        }
+                    }
+                }
+                
+                // Check power pellet collection
+                for (let i = this.powerPellets.length - 1; i >= 0; i--) {
+                    const pellet = this.powerPellets[i];
+                    if (Math.floor(this.player.x) === pellet.x && Math.floor(this.player.y) === pellet.y) {
+                        this.powerPellets.splice(i, 1);
+                        this.score += 50;
+                        this.activatePowerMode();
+                        this.createParticles(pellet.x * TILE_SIZE + TILE_SIZE/2, pellet.y * TILE_SIZE + TILE_SIZE/2);
+                    }
+                }
+                
+                // Check bonus item collection
+                for (let i = this.bonusItems.length - 1; i >= 0; i--) {
+                    const item = this.bonusItems[i];
+                    if (Math.floor(this.player.x) === item.x && Math.floor(this.player.y) === item.y) {
+                        this.bonusItems.splice(i, 1);
+                        this.activateBonus(item.type);
+                        this.createParticles(item.x * TILE_SIZE + TILE_SIZE/2, item.y * TILE_SIZE + TILE_SIZE/2);
+                    }
+                    
+                    // Timer countdown
+                    item.timer -= 1/60;
+                    if (item.timer <= 0) {
+                        this.bonusItems.splice(i, 1);
+                    }
+                }
+                
+                // Update ghosts
+                const baseSpeed = 0.015 + (this.level - 1) * 0.003; // Yavaşlatıldı
+                for (let ghost of this.ghosts) {
+                    if (!this.frozenGhosts) {
+                        if (this.confusedGhosts) {
+                            ghost.updateConfused();
+                        } else {
+                            ghost.update(this.player, this.powerMode, baseSpeed);
+                        }
+                    }
+                }
+                
+                // Check ghost collision
+                if (!this.invincible) {
+                    for (let ghost of this.ghosts) {
+                        const dist = Math.hypot(this.player.x - ghost.x, this.player.y - ghost.y);
+                        if (dist < 0.5) {
+                            if (this.powerMode && !ghost.eaten) {
+                                // Eat ghost
+                                ghost.eaten = true;
+                                const points = [200, 400, 800, 1600][this.ghostEatenCount];
+                                this.score += points;
+                                this.ghostEatenCount++;
+                                this.createParticles(ghost.x * TILE_SIZE + TILE_SIZE/2, ghost.y * TILE_SIZE + TILE_SIZE/2);
+                                
+                                setTimeout(() => {
+                                    ghost.respawn();
+                                }, 3000);
+                            } else if (!ghost.eaten) {
+                                // Player caught
+                                this.playerCaught();
+                            }
+                        }
+                    }
+                }
+                
+                // Update timers
+                if (this.powerMode) {
+                    this.powerModeTimer -= 1/60;
+                    if (this.powerModeTimer <= 0) {
+                        this.powerMode = false;
+                        this.ghostEatenCount = 0;
+                    }
+                }
+                
+                if (this.speedBoost) {
+                    this.speedBoostTimer -= 1/60;
+                    if (this.speedBoostTimer <= 0) {
+                        this.speedBoost = false;
+                    }
+                }
+                
+                if (this.frozenGhosts) {
+                    this.frozenTimer -= 1/60;
+                    if (this.frozenTimer <= 0) {
+                        this.frozenGhosts = false;
+                    }
+                }
+                
+                if (this.confusedGhosts) {
+                    this.confusedTimer -= 1/60;
+                    if (this.confusedTimer <= 0) {
+                        this.confusedGhosts = false;
+                    }
+                }
+                
+                if (this.invincible) {
+                    this.invincibleTimer -= 1/60;
+                    if (this.invincibleTimer <= 0) {
+                        this.invincible = false;
+                    }
+                }
+                
+                this.updateUI();
+            }
+            
+            render() {
+                // Clear canvas with gradient
+                const gradient = this.ctx.createLinearGradient(0, 0, 0, this.height);
+                gradient.addColorStop(0, '#0a0e27');
+                gradient.addColorStop(1, '#1a1a2e');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.width, this.height);
+                
+                // Draw maze - kitap rafları gibi
+                this.ctx.strokeStyle = '#4a5568';
+                this.ctx.lineWidth = 3;
+                for (let y = 0; y < MAZE.length; y++) {
+                    for (let x = 0; x < MAZE[0].length; x++) {
+                        if (MAZE[y][x] === '#') {
+                            const gradient = this.ctx.createLinearGradient(
+                                x * TILE_SIZE, y * TILE_SIZE,
+                                x * TILE_SIZE + TILE_SIZE, y * TILE_SIZE + TILE_SIZE
+                            );
+                            gradient.addColorStop(0, '#8b5a3c');
+                            gradient.addColorStop(1, '#6b4423');
+                            this.ctx.fillStyle = gradient;
+                            this.ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                            
+                            // Kitap sırtı detayı
+                            this.ctx.strokeStyle = '#5a3a2c';
+                            this.ctx.strokeRect(x * TILE_SIZE + 1, y * TILE_SIZE + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+                        }
+                    }
+                }
+                
+                // Draw dots - kelime parçacıkları
+                this.ctx.fillStyle = '#ffd700';
+                this.ctx.shadowBlur = 5;
+                this.ctx.shadowColor = '#ffd700';
+                for (let dot of this.dots) {
+                    this.ctx.beginPath();
+                    this.ctx.arc(dot.x * TILE_SIZE + TILE_SIZE/2, dot.y * TILE_SIZE + TILE_SIZE/2, 3, 0, Math.PI * 2);
+                    this.ctx.fill();
+                }
+                this.ctx.shadowBlur = 0;
+                
+                // Draw power pellets (pulsing books)
+                const pulseSize = 6 + Math.sin(this.animationFrame / 10) * 2;
+                this.ctx.fillStyle = '#00bcd4';
+                this.ctx.shadowBlur = 10;
+                this.ctx.shadowColor = '#00bcd4';
+                for (let pellet of this.powerPellets) {
+                    // Kitap şekli
+                    const cx = pellet.x * TILE_SIZE + TILE_SIZE/2;
+                    const cy = pellet.y * TILE_SIZE + TILE_SIZE/2;
+                    this.ctx.fillRect(cx - pulseSize/2, cy - pulseSize/2, pulseSize, pulseSize * 1.2);
+                }
+                this.ctx.shadowBlur = 0;
+                
+                // Draw bonus items - daha büyük ve belirgin
+                this.ctx.font = '20px Arial';
+                this.ctx.shadowBlur = 5;
+                for (let item of this.bonusItems) {
+                    const emoji = { headphone: '🎧', coffee: '☕', wifi: '📡' }[item.type];
+                    this.ctx.shadowColor = '#ffd700';
+                    this.ctx.fillText(emoji, item.x * TILE_SIZE, item.y * TILE_SIZE + 18);
+                }
+                this.ctx.shadowBlur = 0;
+                
+                // Draw ghosts
+                for (let ghost of this.ghosts) {
+                    ghost.render(this.ctx, this.powerMode, this.animationFrame);
+                }
+                
+                // Draw player
+                this.player.render(this.ctx, this.animationFrame, this.invincible);
+                
+                // Draw power mode indicator - bilgi aura'sı
+                if (this.powerMode) {
+                    this.ctx.fillStyle = 'rgba(0, 188, 212, 0.08)';
+                    this.ctx.fillRect(0, 0, this.width, this.height);
+                    
+                    // Parlayan kenarlık efekti
+                    this.ctx.strokeStyle = 'rgba(0, 188, 212, 0.3)';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.strokeRect(5, 5, this.width - 10, this.height - 10);
+                }
+            }
+            
+            activatePowerMode() {
+                this.powerMode = true;
+                const duration = Math.max(4, 8 - this.level * 0.3);
+                this.powerModeTimer = duration;
+                this.ghostEatenCount = 0;
+                
+                for (let ghost of this.ghosts) {
+                    ghost.scared = true;
+                    ghost.eaten = false;
+                }
+            }
+            
+            activateBonus(type) {
+                switch(type) {
+                    case 'headphone':
+                        this.frozenGhosts = true;
+                        this.frozenTimer = 5;
+                        this.score += 100;
+                        break;
+                    case 'coffee':
+                        this.speedBoost = true;
+                        this.speedBoostTimer = 10;
+                        this.score += 150;
+                        break;
+                    case 'wifi':
+                        this.confusedGhosts = true;
+                        this.confusedTimer = 8;
+                        this.score += 200;
+                        break;
+                }
+            }
+            
+            playerCaught() {
+                this.state = 'question';
+                this.showQuestion();
+            }
+            
+            showQuestion() {
+                const questionScreen = document.getElementById('questionScreen');
+                questionScreen.classList.remove('hidden');
+                
+                // Select random question
+                this.currentQuestion = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+                
+                document.getElementById('questionText').textContent = this.currentQuestion.q;
+                
+                const answersContainer = document.getElementById('answersContainer');
+                answersContainer.innerHTML = '';
+                
+                for (let i = 0; i < this.currentQuestion.answers.length; i++) {
+                    const btn = document.createElement('button');
+                    btn.className = 'answer-btn';
+                    btn.textContent = this.currentQuestion.answers[i];
+                    btn.onclick = () => this.answerQuestion(i);
+                    answersContainer.appendChild(btn);
+                }
+                
+                // Start timer
+                const maxTime = Math.max(6, 10 - this.level * 0.3);
+                this.questionTimer = maxTime;
+                document.getElementById('questionTimer').textContent = Math.ceil(this.questionTimer);
+                
+                this.questionInterval = setInterval(() => {
+                    this.questionTimer -= 0.1;
+                    document.getElementById('questionTimer').textContent = Math.ceil(this.questionTimer);
+                    
+                    if (this.questionTimer <= 0) {
+                        this.answerQuestion(-1); // Time's up
+                    }
+                }, 100);
+            }
+            
+            answerQuestion(index) {
+                clearInterval(this.questionInterval);
+                
+                const buttons = document.querySelectorAll('.answer-btn');
+                
+                if (index === this.currentQuestion.correct) {
+                    // Correct answer
+                    buttons[index].classList.add('correct');
+                    this.score += 100;
+                    
+                    setTimeout(() => {
+                        document.getElementById('questionScreen').classList.add('hidden');
+                        this.invincible = true;
+                        this.invincibleTimer = 2;
+                        this.player.x = 13;
+                        this.player.y = 28;
+                        this.state = 'playing';
+                        this.gameLoop();
+                    }, 1000);
+                } else {
+                    // Wrong answer
+                    if (index >= 0) {
+                        buttons[index].classList.add('wrong');
+                    }
+                    buttons[this.currentQuestion.correct].classList.add('correct');
+                    
+                    this.lives--;
+                    
+                    setTimeout(() => {
+                        document.getElementById('questionScreen').classList.add('hidden');
+                        
+                        if (this.lives <= 0) {
+                            this.gameOver();
+                        } else {
+                            this.player.x = 13;
+                            this.player.y = 28;
+                            this.invincible = true;
+                            this.invincibleTimer = 2;
+                            this.state = 'playing';
+                            this.gameLoop();
+                        }
+                    }, 1500);
+                }
+            }
+            
+            levelComplete() {
+                this.level++;
+                
+                // Show level complete message
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                this.ctx.fillRect(0, 0, this.width, this.height);
+                this.ctx.fillStyle = '#FFD700';
+                this.ctx.font = 'bold 48px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('SEVİYE TAMAMLANDI!', this.width/2, this.height/2);
+                this.ctx.font = '24px Arial';
+                this.ctx.fillText(`Seviye ${this.level} Başlıyor...`, this.width/2, this.height/2 + 50);
+                
+                setTimeout(() => {
+                    this.initLevel();
+                    this.gameLoop();
+                }, 2000);
+                
+                this.state = 'paused';
+            }
+            
+            gameOver() {
+                this.state = 'gameover';
+                
+                if (this.score > this.highScore) {
+                    this.highScore = this.score;
+                    localStorage.setItem('readmanHighScore', this.highScore);
+                    this.updateHighScoreDisplay();
+                }
+                
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('finalLevel').textContent = this.level;
+                document.getElementById('gameOverScreen').classList.remove('hidden');
+            }
+            
+            restartGame() {
+                document.getElementById('gameOverScreen').classList.add('hidden');
+                document.getElementById('pauseScreen').classList.add('hidden');
+                this.startGame();
+            }
+            
+            backToMenu() {
+                this.state = 'menu';
+                document.getElementById('gameOverScreen').classList.add('hidden');
+                document.getElementById('pauseScreen').classList.add('hidden');
+                document.getElementById('startScreen').classList.remove('hidden');
+            }
+            
+            togglePause() {
+                if (this.state === 'playing') {
+                    this.state = 'paused';
+                    document.getElementById('pauseScreen').classList.remove('hidden');
+                } else if (this.state === 'paused') {
+                    this.state = 'playing';
+                    document.getElementById('pauseScreen').classList.add('hidden');
+                    this.gameLoop();
+                }
+            }
+            
+            toggleInstructions() {
+                const instructions = document.getElementById('instructions');
+                instructions.classList.toggle('hidden');
+            }
+            
+            updateUI() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('level').textContent = `SEVİYE ${this.level}`;
+                document.getElementById('lives').textContent = '❤️'.repeat(this.lives);
+            }
+            
+            updateHighScoreDisplay() {
+                document.getElementById('highScoreValue').textContent = this.highScore;
+            }
+            
+            handleMobileControl(direction) {
+                this.mobileDirection = direction;
+            }
+            
+            handleMobileControlEnd() {
+                this.mobileDirection = null;
+            }
+            
+            createParticles(x, y) {
+                for (let i = 0; i < 6; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    const angle = (Math.PI * 2 * i) / 6;
+                    const distance = 30 + Math.random() * 20;
+                    particle.style.cssText = `
+                        left: ${x}px;
+                        top: ${y}px;
+                        --tx: ${Math.cos(angle) * distance}px;
+                        --ty: ${Math.sin(angle) * distance}px;
+                    `;
+                    document.getElementById('gameContainer').appendChild(particle);
+                    setTimeout(() => particle.remove(), 1000);
+                }
+            }
+        }
+
+        class Player {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.direction = 'right';
+                this.nextDirection = 'right';
+                this.baseSpeed = 0.06; // Yavaşlatıldı
+            }
+            
+            update(keys, mobileDirection) {
+                // Determine next direction from input
+                if (keys['ArrowUp'] || keys['w'] || keys['W'] || mobileDirection === 'up') {
+                    this.nextDirection = 'up';
+                } else if (keys['ArrowDown'] || keys['s'] || keys['S'] || mobileDirection === 'down') {
+                    this.nextDirection = 'down';
+                } else if (keys['ArrowLeft'] || keys['a'] || keys['A'] || mobileDirection === 'left') {
+                    this.nextDirection = 'left';
+                } else if (keys['ArrowRight'] || keys['d'] || keys['D'] || mobileDirection === 'right') {
+                    this.nextDirection = 'right';
+                }
+                
+                // Try to change direction
+                if (this.canMove(this.nextDirection)) {
+                    this.direction = this.nextDirection;
+                }
+                
+                // Move
+                if (this.canMove(this.direction)) {
+                    let speed = this.baseSpeed;
+                    if (game.speedBoost) speed *= 1.2;
+                    
+                    switch(this.direction) {
+                        case 'up':
+                            this.y -= speed;
+                            break;
+                        case 'down':
+                            this.y += speed;
+                            break;
+                        case 'left':
+                            this.x -= speed;
+                            break;
+                        case 'right':
+                            this.x += speed;
+                            break;
+                    }
+                }
+                
+                // Wrap around
+                if (this.x < 0) this.x = MAZE[0].length - 1;
+                if (this.x >= MAZE[0].length) this.x = 0;
+            }
+            
+            canMove(direction) {
+                let nextX = this.x;
+                let nextY = this.y;
+                const step = 0.3;
+                
+                switch(direction) {
+                    case 'up': nextY -= step; break;
+                    case 'down': nextY += step; break;
+                    case 'left': nextX -= step; break;
+                    case 'right': nextX += step; break;
+                }
+                
+                return this.isWalkable(nextX, nextY);
+            }
+            
+            isWalkable(x, y) {
+                const gridX = Math.floor(x);
+                const gridY = Math.floor(y);
+                
+                if (gridY < 0 || gridY >= MAZE.length || gridX < 0 || gridX >= MAZE[0].length) {
+                    return false;
+                }
+                
+                const tile = MAZE[gridY][gridX];
+                return tile !== '#';
+            }
+            
+            render(ctx, frame, invincible) {
+                const x = this.x * TILE_SIZE + TILE_SIZE/2;
+                const y = this.y * TILE_SIZE + TILE_SIZE/2;
+                
+                // Invincibility flashing
+                if (invincible && Math.floor(frame / 5) % 2 === 0) {
+                    ctx.globalAlpha = 0.3;
+                }
+                
+                // Kitap karakteri - açık kitap şekli
+                const bookWidth = TILE_SIZE * 0.7;
+                const bookHeight = TILE_SIZE * 0.6;
+                
+                // Kitap gölgesi
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = 'rgba(255, 215, 0, 0.5)';
+                
+                // Sol sayfa
+                ctx.fillStyle = '#fff8dc';
+                ctx.beginPath();
+                ctx.moveTo(x - bookWidth/2, y - bookHeight/2);
+                ctx.lineTo(x, y - bookHeight/2);
+                ctx.lineTo(x, y + bookHeight/2);
+                ctx.lineTo(x - bookWidth/2, y + bookHeight/2);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Sağ sayfa
+                ctx.fillStyle = '#fffacd';
+                ctx.beginPath();
+                ctx.moveTo(x, y - bookHeight/2);
+                ctx.lineTo(x + bookWidth/2, y - bookHeight/2);
+                ctx.lineTo(x + bookWidth/2, y + bookHeight/2);
+                ctx.lineTo(x, y + bookHeight/2);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Kitap çizgileri (sayfa detayı)
+                ctx.strokeStyle = '#daa520';
+                ctx.lineWidth = 1;
+                for (let i = -2; i <= 2; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(x - bookWidth/2 + 2, y + i * 3);
+                    ctx.lineTo(x - 2, y + i * 3);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(x + 2, y + i * 3);
+                    ctx.lineTo(x + bookWidth/2 - 2, y + i * 3);
+                    ctx.stroke();
+                }
+                
+                // Ortada bağlama
+                ctx.strokeStyle = '#8b4513';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x, y - bookHeight/2);
+                ctx.lineTo(x, y + bookHeight/2);
+                ctx.stroke();
+                
+                // Gözler (kitap üzerinde)
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#2c3e50';
+                ctx.beginPath();
+                ctx.arc(x - 4, y - 3, 2, 0, Math.PI * 2);
+                ctx.arc(x + 4, y - 3, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Gülümseyen ağız
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(x, y + 2, 4, 0, Math.PI);
+                ctx.stroke();
+                
+                ctx.globalAlpha = 1;
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        class Ghost {
+            constructor(x, y, color, behavior) {
+                this.startX = x;
+                this.startY = y;
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.behavior = behavior;
+                this.direction = 'up';
+                this.scared = false;
+                this.eaten = false;
+                this.moveTimer = 0;
+            }
+            
+            update(player, powerMode, baseSpeed) {
+                this.scared = powerMode;
+                
+                if (this.eaten) return;
+                
+                this.moveTimer += baseSpeed;
+                
+                if (this.moveTimer >= 0.05) { // Daha smooth hareket
+                    this.moveTimer = 0;
+                    this.chooseDirection(player);
+                }
+                
+                // Move
+                let nextX = this.x;
+                let nextY = this.y;
+                
+                switch(this.direction) {
+                    case 'up': nextY -= 0.05; break; // Daha yavaş hareket
+                    case 'down': nextY += 0.05; break;
+                    case 'left': nextX -= 0.05; break;
+                    case 'right': nextX += 0.05; break;
+                }
+                
+                if (this.isWalkable(nextX, nextY)) {
+                    this.x = nextX;
+                    this.y = nextY;
+                }
+                
+                // Wrap around
+                if (this.x < 0) this.x = MAZE[0].length - 1;
+                if (this.x >= MAZE[0].length) this.x = 0;
+            }
+            
+            chooseDirection(player) {
+                const possibleDirections = this.getPossibleDirections();
+                
+                if (possibleDirections.length === 0) return;
+                
+                if (this.scared) {
+                    // Run away from player
+                    const distances = possibleDirections.map(dir => {
+                        const [nextX, nextY] = this.getNextPos(dir);
+                        return {
+                            dir,
+                            dist: Math.hypot(nextX - player.x, nextY - player.y)
+                        };
+                    });
+                    distances.sort((a, b) => b.dist - a.dist);
+                    this.direction = distances[0].dir;
+                } else {
+                    switch(this.behavior) {
+                        case 'chase':
+                            // Direct chase
+                            const distances = possibleDirections.map(dir => {
+                                const [nextX, nextY] = this.getNextPos(dir);
+                                return {
+                                    dir,
+                                    dist: Math.hypot(nextX - player.x, nextY - player.y)
+                                };
+                            });
+                            distances.sort((a, b) => a.dist - b.dist);
+                            this.direction = distances[0].dir;
+                            break;
+                            
+                        case 'ambush':
+                            // Target 4 tiles ahead of player
+                            let targetX = player.x;
+                            let targetY = player.y;
+                            switch(player.direction) {
+                                case 'up': targetY -= 4; break;
+                                case 'down': targetY += 4; break;
+                                case 'left': targetX -= 4; break;
+                                case 'right': targetX += 4; break;
+                            }
+                            const ambushDist = possibleDirections.map(dir => {
+                                const [nextX, nextY] = this.getNextPos(dir);
+                                return {
+                                    dir,
+                                    dist: Math.hypot(nextX - targetX, nextY - targetY)
+                                };
+                            });
+                            ambushDist.sort((a, b) => a.dist - b.dist);
+                            this.direction = ambushDist[0].dir;
+                            break;
+                            
+                        case 'random':
+                            // Random with slight bias toward player
+                            if (Math.random() < 0.3) {
+                                this.direction = possibleDirections[Math.floor(Math.random() * possibleDirections.length)];
+                            } else {
+                                const randomDist = possibleDirections.map(dir => {
+                                    const [nextX, nextY] = this.getNextPos(dir);
+                                    return {
+                                        dir,
+                                        dist: Math.hypot(nextX - player.x, nextY - player.y)
+                                    };
+                                });
+                                randomDist.sort((a, b) => a.dist - b.dist);
+                                this.direction = randomDist[0].dir;
+                            }
+                            break;
+                            
+                        case 'patrol':
+                            // Stay away when player is close
+                            const playerDist = Math.hypot(this.x - player.x, this.y - player.y);
+                            if (playerDist < 8) {
+                                const patrolDist = possibleDirections.map(dir => {
+                                    const [nextX, nextY] = this.getNextPos(dir);
+                                    return {
+                                        dir,
+                                        dist: Math.hypot(nextX - player.x, nextY - player.y)
+                                    };
+                                });
+                                patrolDist.sort((a, b) => b.dist - a.dist);
+                                this.direction = patrolDist[0].dir;
+                            } else {
+                                const patrolDist2 = possibleDirections.map(dir => {
+                                    const [nextX, nextY] = this.getNextPos(dir);
+                                    return {
+                                        dir,
+                                        dist: Math.hypot(nextX - player.x, nextY - player.y)
+                                    };
+                                });
+                                patrolDist2.sort((a, b) => a.dist - b.dist);
+                                this.direction = patrolDist2[0].dir;
+                            }
+                            break;
+                    }
+                }
+            }
+            
+            updateConfused() {
+                // Move randomly when confused
+                this.moveTimer += 0.05;
+                
+                if (this.moveTimer >= 0.1) {
+                    this.moveTimer = 0;
+                    const possibleDirections = this.getPossibleDirections();
+                    if (possibleDirections.length > 0) {
+                        this.direction = possibleDirections[Math.floor(Math.random() * possibleDirections.length)];
+                    }
+                }
+                
+                let nextX = this.x;
+                let nextY = this.y;
+                
+                switch(this.direction) {
+                    case 'up': nextY -= 0.05; break;
+                    case 'down': nextY += 0.05; break;
+                    case 'left': nextX -= 0.05; break;
+                    case 'right': nextX += 0.05; break;
+                }
+                
+                if (this.isWalkable(nextX, nextY)) {
+                    this.x = nextX;
+                    this.y = nextY;
+                }
+            }
+            
+            getPossibleDirections() {
+                const directions = ['up', 'down', 'left', 'right'];
+                const opposite = {
+                    'up': 'down',
+                    'down': 'up',
+                    'left': 'right',
+                    'right': 'left'
+                };
+                
+                return directions.filter(dir => {
+                    if (dir === opposite[this.direction]) return false;
+                    const [nextX, nextY] = this.getNextPos(dir);
+                    return this.isWalkable(nextX, nextY);
+                });
+            }
+            
+            getNextPos(direction) {
+                let nextX = this.x;
+                let nextY = this.y;
+                
+                switch(direction) {
+                    case 'up': nextY -= 1; break;
+                    case 'down': nextY += 1; break;
+                    case 'left': nextX -= 1; break;
+                    case 'right': nextX += 1; break;
+                }
+                
+                return [nextX, nextY];
+            }
+            
+            isWalkable(x, y) {
+                const gridX = Math.floor(x);
+                const gridY = Math.floor(y);
+                
+                if (gridY < 0 || gridY >= MAZE.length || gridX < 0 || gridX >= MAZE[0].length) {
+                    return false;
+                }
+                
+                const tile = MAZE[gridY][gridX];
+                return tile !== '#';
+            }
+            
+            respawn() {
+                this.x = this.startX;
+                this.y = this.startY;
+                this.eaten = false;
+                this.scared = false;
+            }
+            
+            render(ctx, powerMode, frame) {
+                if (this.eaten) return;
+                
+                const x = this.x * TILE_SIZE + TILE_SIZE/2;
+                const y = this.y * TILE_SIZE + TILE_SIZE/2;
+                const size = TILE_SIZE * 0.6;
+                
+                // Shadow
+                ctx.shadowBlur = 8;
+                
+                if (this.scared) {
+                    // Düşük pil/kapalı mod
+                    ctx.shadowColor = 'rgba(100, 100, 100, 0.5)';
+                    ctx.fillStyle = '#555';
+                    ctx.fillRect(x - size/2, y - size/2, size, size * 1.2);
+                    
+                    // Düşük pil ikonu
+                    ctx.fillStyle = '#ff0000';
+                    ctx.fillRect(x - 3, y - 2, 6, 4);
+                    ctx.fillRect(x + 3, y - 1, 2, 2);
+                } else {
+                    // Teknoloji cihazı şekli
+                    const deviceColors = {
+                        'red': { bg: '#ff4444', screen: '#ff8888', shadow: 'rgba(255, 68, 68, 0.5)' },
+                        'pink': { bg: '#ff88ff', screen: '#ffaaff', shadow: 'rgba(255, 136, 255, 0.5)' },
+                        'cyan': { bg: '#44ddff', screen: '#88eeff', shadow: 'rgba(68, 221, 255, 0.5)' },
+                        'orange': { bg: '#ffaa44', screen: '#ffcc88', shadow: 'rgba(255, 170, 68, 0.5)' }
+                    };
+                    
+                    const colors = deviceColors[this.color];
+                    ctx.shadowColor = colors.shadow;
+                    
+                    // Cihaz gövdesi
+                    ctx.fillStyle = colors.bg;
+                    ctx.fillRect(x - size/2, y - size/2, size, size * 1.2);
+                    
+                    // Ekran
+                    ctx.fillStyle = colors.screen;
+                    ctx.fillRect(x - size/2 + 2, y - size/2 + 2, size - 4, size * 0.7);
+                    
+                    // Ekran detayları (bildirim/içerik çizgileri)
+                    ctx.strokeStyle = colors.bg;
+                    ctx.lineWidth = 1;
+                    for (let i = 0; i < 3; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(x - size/2 + 4, y - size/2 + 5 + i * 3);
+                        ctx.lineTo(x + size/2 - 4, y - size/2 + 5 + i * 3);
+                        ctx.stroke();
+                    }
+                    
+                    // Cihaz butonu/detay
+                    ctx.fillStyle = '#333';
+                    ctx.beginPath();
+                    ctx.arc(x, y + size/2, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Animasyonlu bildirim ışığı
+                    if (Math.floor(frame / 20) % 2 === 0) {
+                        ctx.fillStyle = '#00ff00';
+                        ctx.beginPath();
+                        ctx.arc(x + size/3, y - size/3, 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Initialize game
+        const game = new Game();
+    </script>
+</body>
+</html>
